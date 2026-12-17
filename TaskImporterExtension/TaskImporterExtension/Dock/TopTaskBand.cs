@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.CommandPalette.Extensions;
@@ -13,13 +12,18 @@ using TaskImporterExtension.Services;
 namespace TaskImporterExtension.Dock;
 
 /// <summary>
-/// The dock band: the top task, its time against the estimate, and a button
-/// that starts or stops its timer.
+/// The dock band: the top task, and a button that starts or pauses its timer
+/// and is labelled with the time spent against the estimate.
 ///
-/// "Top task" is whatever the timer is on, or failing that the first open task
-/// on today's list. Super Productivity is asked every <see cref="PollEvery"/>;
-/// in between, a running timer is counted forward locally once a second, so
-/// the band ticks without a request per tick.
+/// The time is on the button rather than in a subtitle because a Compact dock
+/// hides subtitles, and rather than after the title because the dock cuts every
+/// label off at about 100 pixels.
+///
+/// "Top task" is whatever the timer is on, failing that whatever it was last
+/// on, and failing that the first open task on today's list. Super Productivity
+/// is asked every <see cref="PollEvery"/>; in between, a running timer is
+/// counted forward locally once a second, so the band ticks without a request
+/// per tick.
 /// </summary>
 internal sealed partial class TopTaskBand : IDisposable
 {
@@ -42,6 +46,9 @@ internal sealed partial class TopTaskBand : IDisposable
     private int _polling;
     private bool _disposed;
 
+    /// <summary>What the timer was last seen on, so pausing does not move the band to another task.</summary>
+    private string? _lastTaskId;
+
     public TopTaskBand(TaskImporterHost host, CurrentTaskPage currentTaskPage)
     {
         _host = host;
@@ -53,8 +60,8 @@ internal sealed partial class TopTaskBand : IDisposable
         };
 
         // An empty title is not an icon-only button: the Dock falls back to the
-        // command's Name, which is far too wide. Render keeps this short label
-        // in step with the timer.
+        // command's Name, which is far too wide. Render replaces this label
+        // with the time once there is a task.
         _toggle = new ListItem(new ToggleTimerCommand(this))
         {
             Title = "Start",
@@ -105,7 +112,7 @@ internal sealed partial class TopTaskBand : IDisposable
     {
         if (!_host.Settings.IsConfigured)
         {
-            return Snapshot.Problem("Add an access token in TaskImporter's settings");
+            return Snapshot.Problem("Add an access token in Super Palette's settings");
         }
 
         using var cts = new CancellationTokenSource(PollBudget);
@@ -113,12 +120,14 @@ internal sealed partial class TopTaskBand : IDisposable
         try
         {
             var current = await _host.GetCurrentTaskAsync(cts.Token).ConfigureAwait(false);
-            if (current is not null) return Snapshot.Of(current, running: true);
+            if (current is not null)
+            {
+                _lastTaskId = current.Id;
+                return Snapshot.Of(current, running: true);
+            }
 
-            var today = await _host.GetTodayAsync(cts.Token).ConfigureAwait(false);
-            var top = today.FirstOrDefault(task => !task.IsDone);
-
-            return top is null ? Snapshot.Empty : Snapshot.Of(top, running: false);
+            var next = await _host.GetNextTaskAsync(_lastTaskId, cts.Token).ConfigureAwait(false);
+            return next is null ? Snapshot.Empty : Snapshot.Of(next, running: false);
         }
         catch (Exception exception)
         {
@@ -131,29 +140,27 @@ internal sealed partial class TopTaskBand : IDisposable
         if (_disposed) return;
 
         string title;
-        string subtitle;
+        string label;
 
         if (snapshot.Task is { } task)
         {
             var spent = TimeProgress.Extrapolate(task.TimeSpent, snapshot.Running, snapshot.FetchedAt, now);
             title = Shorten(task.Title);
-            subtitle = TimeProgress.Describe(spent, task.TimeEstimate, snapshot.Running);
+            label = TimeProgress.Describe(spent, task.TimeEstimate, snapshot.Running);
         }
         else
         {
             title = snapshot.Message;
-            subtitle = string.Empty;
+            label = "Start";
         }
 
         // Every set raises a property change across the process boundary, so
         // only touch what actually moved — once a second adds up.
         if (_status.Title != title) _status.Title = title;
-        if (_status.Subtitle != subtitle) _status.Subtitle = subtitle;
 
-        var icon = snapshot.Running ? Icons.Stop : Icons.Play;
+        var icon = snapshot.Running ? Icons.Pause : Icons.Play;
         if (!ReferenceEquals(_toggle.Icon, icon)) _toggle.Icon = icon;
 
-        var label = snapshot.Running ? "Stop" : "Start";
         if (_toggle.Title != label) _toggle.Title = label;
     }
 
@@ -179,7 +186,7 @@ internal sealed partial class TopTaskBand : IDisposable
     }
 
     /// <summary>
-    /// Stops the timer if it is running, otherwise starts it on the top task.
+    /// Pauses the timer if it is running, otherwise starts it on the top task.
     /// Decided at the moment of the click from the latest poll, so the button
     /// never needs swapping out for a different command.
     /// </summary>
@@ -192,7 +199,7 @@ internal sealed partial class TopTaskBand : IDisposable
             _band = band;
 
             Id = "TaskImporter.dock.toggleTimer";
-            Name = "Start or stop the timer";
+            Name = "Start or pause the timer";
             Icon = Icons.Play;
         }
 
@@ -213,7 +220,7 @@ internal sealed partial class TopTaskBand : IDisposable
             return snapshot.Running
                 ? TimerResult.Run(
                     () => Sync.Run(host.StopCurrentTaskAsync),
-                    "Timer stopped",
+                    $"Paused “{task.Title}”",
                     _band.PollSoon)
                 : TimerResult.Run(
                     () => Sync.Run(token => host.StartTaskAsync(task.Id, token)),

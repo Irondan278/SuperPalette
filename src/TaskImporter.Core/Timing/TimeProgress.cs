@@ -23,18 +23,13 @@ public static class TimeProgress
 
     /// <summary>
     /// "42m / 1h" when stopped, "42:13 / 1h" when running — seconds only while
-    /// they are actually ticking. Past the estimate, the overrun is spelled out.
+    /// they are actually ticking. An overrun is left for the reader to see: the
+    /// dock has no room to spell it out.
     /// </summary>
     public static string Describe(long spentMs, long estimateMs, bool running)
     {
         var spent = running ? Clock(spentMs) : Humanise(spentMs);
-        if (estimateMs <= 0) return spent;
-
-        var text = $"{spent} / {Humanise(estimateMs)}";
-        var over = spentMs - estimateMs;
-
-        // Under a minute over reads as "0m over", which is noise.
-        return over >= 60_000 ? $"{text} · {Humanise(over)} over" : text;
+        return estimateMs <= 0 ? spent : $"{spent} / {Humanise(estimateMs)}";
     }
 
     /// <summary>1h30m, 2h, 45m. Rounds down to the minute.</summary>

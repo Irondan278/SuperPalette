@@ -14,7 +14,7 @@ Super Productivity plugin is involved.
 | --- | --- |
 | `src/TaskImporter.Core` | Written and tested — parser, link handling, routing seam |
 | `src/TaskImporter.SuperProductivity` | Written — REST client, reference cache |
-| `tests/TaskImporter.Core.Tests` | 114 tests, all passing |
+| `tests/TaskImporter.Core.Tests` | 117 tests, all passing |
 | `TaskImporterExtension/` | Builds clean, registers locally — Add task, Capture clipboard, Current task, and a dock band |
 
 Still to do: a live run against a real Super Productivity instance to confirm
@@ -105,7 +105,8 @@ Three commands appear in the palette:
 | **Current task** | What the timer is on, plus today's list. Enter starts or stops; Ctrl+K offers Complete. |
 
 One dock band, **Top task**, shows the running task — or the first open task on
-today's list — with time spent against the estimate and a start / stop button.
+today's list — and a start / pause button labelled with the time spent against
+the estimate. After a pause it stays on the paused task until that is done.
 It polls Super Productivity every 30 seconds and counts a running timer forward
 in between.
 

@@ -18,6 +18,8 @@ internal static class Icons
 
     public static IconInfo Stop { get; } = new("");
 
+    public static IconInfo Pause { get; } = new("\uE769");
+
     public static IconInfo Done { get; } = new("");
 
     public static IconInfo Warning { get; } = new("");

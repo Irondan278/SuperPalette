@@ -114,6 +114,32 @@ public sealed class SuperProductivityClient : IDisposable
     }
 
     /// <summary>
+    /// The task worth offering when the timer is stopped: the one it was last
+    /// on, if that is still open, otherwise the first open task on today's list.
+    ///
+    /// Preferring the last one is what makes pause and resume land on the same
+    /// task. It may not be on today's list, so that case looks further.
+    /// </summary>
+    public async Task<TaskDto?> GetNextTaskAsync(string? lastTaskId, CancellationToken cancellationToken = default)
+    {
+        var today = await GetTodayAsync(cancellationToken).ConfigureAwait(false);
+
+        if (lastTaskId is not null)
+        {
+            var last = Find(today, lastTaskId)
+                ?? Find(await GetTasksAsync(cancellationToken: cancellationToken).ConfigureAwait(false), lastTaskId);
+
+            if (last is { IsDone: false }) return last;
+        }
+
+        return System.Linq.Enumerable.FirstOrDefault(today, task => !task.IsDone);
+
+        static TaskDto? Find(IReadOnlyList<TaskDto> tasks, string id)
+            => System.Linq.Enumerable.FirstOrDefault(
+                tasks, task => string.Equals(task.Id, id, StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// Sorts tasks by a tag's taskIds. Anything the tag does not mention keeps
     /// its relative order and goes at the end, so a task is never dropped just
     /// because the two calls disagree.
