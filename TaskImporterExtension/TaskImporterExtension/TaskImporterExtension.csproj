@@ -22,7 +22,7 @@
 
   <!-- Generated from ..\branding\icon.png by ..\make-assets.ps1. -->
   <ItemGroup>
-    <Content Include="Assets\**\*.png" />
+    <Content Include="Assets\**\*.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

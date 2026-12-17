@@ -16,7 +16,7 @@ only; the API is off by default. Every response is
 
 ## Current state
 
-Built, compiled and tested (114 tests passing):
+Built, compiled and tested (117 tests passing):
 
 - `src/TaskImporter.Core` — quick-add parser, date and duration grammars,
   CF_HTML clipboard parsing, page-title extraction, the routing seam,
@@ -27,7 +27,10 @@ Built, compiled and tested (114 tests passing):
   `dotnet build` and registers locally. Three top-level commands: Add task,
   Capture clipboard, Current task. Settings page over `JsonSettingsManager`.
   One dock band (`Dock/TopTaskBand`): the running task, or the first open
-  task on today's list, with time spent / estimate and a start-stop button.
+  task on today's list, and a start-pause button whose label is the time spent
+  / estimate. Compact docks hide subtitles and every label is cut at about
+  100 px, so the time must stay in a title of its own. After a pause it stays
+  on the paused task.
   Polls the API every 30s and counts a running timer forward locally each
   second in between.
 

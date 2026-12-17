@@ -743,6 +743,36 @@ public static class Program
             t.AreEqual(60_000L, today[1].TimeSpent);
         });
 
+        const string todayTasks = """{"ok":true,"data":[{"id":"a","title":"A"},{"id":"b","title":"B"}]}""";
+        const string todayTag = """{"ok":true,"data":[{"id":"TODAY","title":"Today","taskIds":["a","b"]}]}""";
+
+        t.Test("a paused task is offered again ahead of the top of today", () =>
+        {
+            using var client = Client(new FakeApi()
+                .On("GET /tasks?tagId=TODAY", todayTasks).On("GET /tags", todayTag));
+
+            t.AreEqual("b", Wait(client.GetNextTaskAsync("b"))!.Id);
+            t.AreEqual("a", Wait(client.GetNextTaskAsync(null))!.Id);
+        });
+
+        t.Test("a paused task that is not on today is still found", () =>
+        {
+            using var client = Client(new FakeApi()
+                .On("GET /tasks?tagId=TODAY", todayTasks).On("GET /tags", todayTag)
+                .On("GET /tasks", """{"ok":true,"data":[{"id":"a","title":"A"},{"id":"z","title":"Z"}]}"""));
+
+            t.AreEqual("z", Wait(client.GetNextTaskAsync("z"))!.Id);
+        });
+
+        t.Test("a paused task that was finished gives way to the top of today", () =>
+        {
+            using var client = Client(new FakeApi()
+                .On("GET /tasks?tagId=TODAY", todayTasks).On("GET /tags", todayTag)
+                .On("GET /tasks", todayTasks));
+
+            t.AreEqual("a", Wait(client.GetNextTaskAsync("finished"))!.Id);
+        });
+
         t.Test("projects accept either title or name", () =>
         {
             var api = new FakeApi().On("GET /projects",
@@ -841,9 +871,9 @@ public static class Program
             t.AreEqual("0:00", TimeProgress.Describe(0, 0, running: true));
         });
 
-        t.Test("an overrun is spelled out, but not under a minute", () =>
+        t.Test("an overrun stays short enough for the dock", () =>
         {
-            t.AreEqual("1h15m / 1h · 15m over", TimeProgress.Describe(4_500_000, 3_600_000, running: false));
+            t.AreEqual("1h15m / 1h", TimeProgress.Describe(4_500_000, 3_600_000, running: false));
             t.AreEqual("1:00:30 / 1h", TimeProgress.Describe(3_630_000, 3_600_000, running: true));
         });
 

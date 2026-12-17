@@ -119,6 +119,9 @@ internal sealed partial class TaskImporterHost : IDisposable
     public Task<IReadOnlyList<TaskDto>> GetTodayAsync(CancellationToken cancellationToken = default)
         => Connection().Client.GetTodayAsync(cancellationToken);
 
+    public Task<TaskDto?> GetNextTaskAsync(string? lastTaskId, CancellationToken cancellationToken = default)
+        => Connection().Client.GetNextTaskAsync(lastTaskId, cancellationToken);
+
     public Task StartTaskAsync(string taskId, CancellationToken cancellationToken = default)
         => Connection().Client.StartTaskAsync(taskId, cancellationToken);
 

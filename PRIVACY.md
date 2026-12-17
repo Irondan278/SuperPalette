@@ -28,7 +28,8 @@ Super Palette keeps nothing else. It does not keep a history of what you add.
 **To Super Productivity.** When you add, start, stop or complete a task, or
 open the current-task view, Super Palette talks to Super Productivity's local
 API at the address in its settings. While the dock band is pinned, it also
-checks the current task there every 30 seconds. By default that
+checks the current task there every 30 seconds, and your open tasks when no
+timer is running. By default that
 address is your own computer, and nothing leaves it. If you change the address
 to another machine, that traffic goes there instead.
 

@@ -23,22 +23,24 @@ internal sealed class TaskImporterSettings : JsonSettingsManager
     private const string KeyDefaultProject = Prefix + "defaultProject";
     private const string KeyFetchPageTitles = Prefix + "fetchPageTitles";
 
+    // Command Palette shows a text setting's description but never its label, so
+    // each description has to open with the setting's name.
     private readonly TextSetting _accessToken = new(
         KeyAccessToken,
         "Access token",
-        "From Super Productivity: Settings → Misc → Local REST API. The API is off by default, and the token only appears once it is enabled.",
+        "Access token, from Super Productivity: Settings → Misc → Local REST API. The API is off by default, and the token only appears once it is enabled.",
         string.Empty);
 
     private readonly TextSetting _baseUrl = new(
         KeyBaseUrl,
         "API address",
-        "Where Super Productivity is listening. The port is not configurable in the current version, so leave this alone unless you know otherwise.",
+        "API address: where Super Productivity is listening. The port is not configurable in the current version, so leave this alone unless you know otherwise.",
         SuperProductivityOptions.DefaultBaseUrl);
 
     private readonly TextSetting _defaultProject = new(
         KeyDefaultProject,
         "Default project",
-        "Where a task goes when the line has no +project. Leave blank to let Super Productivity decide, which means the Inbox.",
+        "Default project: where a task goes when the line has no +project. Leave blank to let Super Productivity decide, which means the Inbox.",
         "Inbox");
 
     private readonly ToggleSetting _fetchPageTitles = new(
